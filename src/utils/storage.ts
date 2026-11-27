@@ -1,6 +1,6 @@
 
 export async function uploadFileToStorage(
-  fileBuffer: Buffer,
+  fileData: Blob | Buffer | Uint8Array | ArrayBuffer,
   fileName: string,
   contentType: string,
   folderPath: string
@@ -14,8 +14,11 @@ export async function uploadFileToStorage(
 
   const cleanFolder = folderPath.replace(/^\/+|\/+$/g, '');
   
-  // Create a Blob from the Buffer since fetch expects Blob/File for FormData
-  const blob = new Blob([new Uint8Array(fileBuffer)], { type: contentType });
+  // Reuse the Blob/File directly when available to avoid duplicating multi-MB buffers in the 128MB Worker heap
+  const blob =
+    fileData instanceof Blob
+      ? fileData
+      : new Blob([fileData as unknown as BlobPart], { type: contentType });
 
   const formData = new FormData();
   formData.append('file', blob, fileName);

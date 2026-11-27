@@ -66,10 +66,7 @@ export async function POST(request: NextRequest) {
     const fileName = `bkash-qr${ext}`;
     const folderPath = `uploads/bkash-qr`;
 
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const publicUrl = await uploadFileToStorage(buffer, fileName, file.type, folderPath);
+    const publicUrl = await uploadFileToStorage(file, fileName, file.type, folderPath);
 
     return NextResponse.json(
       {

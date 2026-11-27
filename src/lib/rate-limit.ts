@@ -7,7 +7,7 @@ type RateLimitOptions = {
 };
 
 export function rateLimit(options?: RateLimitOptions) {
-  const tokenCache = new LRUCache({
+  const tokenCache = new LRUCache<string, number>({
     max: options?.uniqueTokenPerInterval || 500,
     ttl: options?.interval || 60000,
   });
@@ -15,16 +15,10 @@ export function rateLimit(options?: RateLimitOptions) {
   return {
     check: (limit: number, token: string) =>
       new Promise<void>((resolve, reject) => {
-        const tokenCount = (tokenCache.get(token) as number[]) || [0];
-        if (tokenCount[0] === 0) {
-          tokenCache.set(token, tokenCount);
-        }
-        tokenCount[0] += 1;
+        const currentUsage = (tokenCache.get(token) ?? 0) + 1;
+        tokenCache.set(token, currentUsage);
 
-        const currentUsage = tokenCount[0];
-        const isRateLimited = currentUsage >= limit;
-
-        if (isRateLimited) {
+        if (currentUsage >= limit) {
           reject('Rate limit exceeded');
         } else {
           resolve();
@@ -35,7 +29,7 @@ export function rateLimit(options?: RateLimitOptions) {
 
 const limiter = rateLimit({
   interval: 60 * 1000, // 60 seconds
-  uniqueTokenPerInterval: 2000, // Max 2000 unique IP/route combinations
+  uniqueTokenPerInterval: 500, // Bounded for Cloudflare Worker 128MB isolate memory
 });
 
 export async function checkRateLimit(request: NextRequest, limit: number = 5) {

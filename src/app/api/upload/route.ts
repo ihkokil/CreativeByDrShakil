@@ -64,10 +64,7 @@ export async function POST(request: NextRequest) {
     const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
     const folderPath = `uploads/${sanitizedFolder}/${payload.sub}`;
 
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const publicUrl = await uploadFileToStorage(buffer, fileName, file.type, folderPath);
+    const publicUrl = await uploadFileToStorage(file, fileName, file.type, folderPath);
 
     return NextResponse.json(
       {

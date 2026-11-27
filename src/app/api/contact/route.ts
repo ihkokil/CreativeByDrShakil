@@ -73,12 +73,10 @@ export async function POST(request: NextRequest) {
         const safeName = sanitizeFileName(image.name || `screenshot-${index + 1}.png`);
         const ext = path.extname(safeName) || '.png';
         const fileName = `contact-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
-        const arrayBuffer = await image.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
 
         try {
           const publicUrl = await uploadFileToStorage(
-            buffer,
+            image,
             fileName,
             image.type,
             'uploads/contact-submissions'

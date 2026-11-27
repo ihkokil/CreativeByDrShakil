@@ -47,9 +47,21 @@ async function handleStreamProxy(
   }
 
   try {
+    const cleanPath = relativePath.split('?')[0].toLowerCase();
+    const ext = '.' + (cleanPath.split('.').pop() || '');
+    const isM3u8 = ext === '.m3u8';
+
     const upstreamRes = await fetch(targetUrl, {
       method: isHead ? 'HEAD' : 'GET',
       headers: forwardHeaders,
+      ...(isM3u8
+        ? {}
+        : ({
+            cf: {
+              cacheEverything: true,
+              cacheTtlByStatus: { '200-299': 604800, '404': 10, '500-599': 0 },
+            },
+          } as RequestInit)),
     });
 
     if (!upstreamRes.ok && upstreamRes.status !== 206) {
@@ -58,8 +70,6 @@ async function handleStreamProxy(
       });
     }
 
-    const cleanPath = relativePath.split('?')[0].toLowerCase();
-    const ext = '.' + (cleanPath.split('.').pop() || '');
     let detectedContentType =
       MIME_TYPES[ext] || upstreamRes.headers.get('content-type') || 'application/octet-stream';
 
@@ -117,10 +127,12 @@ async function handleStreamProxy(
       responseHeaders.set('Content-Range', contentRange);
     }
 
-    if (ext === '.ts') {
-      responseHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
+    if (ext === '.ts' || ext === '.m4s') {
+      responseHeaders.set('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+      responseHeaders.set('CDN-Cache-Control', 'public, max-age=31536000, immutable');
     } else {
-      responseHeaders.set('Cache-Control', 'public, max-age=86400');
+      responseHeaders.set('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+      responseHeaders.set('CDN-Cache-Control', 'public, max-age=86400');
     }
 
     if (isHead) {
