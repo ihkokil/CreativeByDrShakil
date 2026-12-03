@@ -8,6 +8,7 @@ import { sendVerificationEmail } from '@/lib/auth-emails';
 import { parseUserAgent, extractClientIp } from '@/lib/device-detection';
 import { createDeviceSession } from '@/lib/session-manager';
 import { sendTelegramRegistrationNotification } from '@/lib/telegram';
+import { runInBackground } from '@/lib/background';
 import crypto from 'crypto';
 
 const registerSchema = z.object({
@@ -125,14 +126,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to create user.' }, { status: 500 });
     }
 
-    // Send Telegram Notification (fire and forget)
-    sendTelegramRegistrationNotification({
-      userId: user.id,
-      userName: user.fullName,
-      userEmail: user.email,
-      phoneNumber: user.phone || undefined,
-      createdAt: user.createdAt,
-    }).catch(err => console.error('[Register] Telegram notification failed:', err));
+    // Send Telegram Notification in the background (kept alive via waitUntil on Cloudflare Workers)
+    runInBackground(
+      sendTelegramRegistrationNotification({
+        userId: user.id,
+        userName: user.fullName,
+        userEmail: user.email,
+        phoneNumber: user.phone || undefined,
+        createdAt: user.createdAt,
+      }),
+      'Register Telegram'
+    );
 
     if (otpVerified) {
       // Clean up OTP record if verified via OTP

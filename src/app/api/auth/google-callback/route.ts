@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/db';
+import { runInBackground } from '@/lib/background';
 
 import { signAuthToken, AUTH_COOKIE_NAME } from '@/lib/auth-server';
 import { parseUserAgent, extractClientIp } from '@/lib/device-detection';
@@ -143,14 +144,17 @@ export async function GET(request: NextRequest) {
       user = newUser;
 
       if (newUser) {
-        import('@/lib/telegram').then(({ sendTelegramRegistrationNotification }) => {
-          sendTelegramRegistrationNotification({
-            userId: newUser.id,
-            userName: newUser.fullName || 'Google User',
-            userEmail: newUser.email,
-            createdAt: newUser.createdAt || new Date().toISOString(),
-          }).catch(err => console.error('[Google OAuth] Telegram notification failed:', err));
-        }).catch(err => console.error('[Google OAuth] Failed to load telegram lib:', err));
+        runInBackground(
+          import('@/lib/telegram').then(({ sendTelegramRegistrationNotification }) =>
+            sendTelegramRegistrationNotification({
+              userId: newUser.id,
+              userName: newUser.fullName || 'Google User',
+              userEmail: newUser.email,
+              createdAt: newUser.createdAt || new Date().toISOString(),
+            })
+          ),
+          'Google OAuth Telegram'
+        );
       }
     } else {
       // Update profile image from Google if not already set
