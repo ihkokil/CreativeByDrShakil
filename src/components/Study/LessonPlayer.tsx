@@ -205,11 +205,13 @@ export default function LessonPlayer({
                   ? `${process.env.NEXT_PUBLIC_UPLOADS_URL || ""}${att.url}`
                   : att.url
                 : "";
-              const downloadHref = `/api/download?url=${encodeURIComponent(fullUrl)}&name=${encodeURIComponent(att.name || "document")}`;
               return (
                 <a
                   key={idx}
-                  href={downloadHref}
+                  href={fullUrl}
+                  download={att.name || "document"}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={styles.attachmentCard}
                   onClick={() => onComplete?.()}
                 >
